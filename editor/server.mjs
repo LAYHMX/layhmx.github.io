@@ -137,7 +137,7 @@ async function serve(req, res) {
   let filename;
   if (editor) filename = path.join(root,'editor',editor);
   else if (url.pathname === '/') filename = path.join(root,'docs','index.html');
-  else if (/^\/(?:index\.html|site\.js|style\.css|content\.json|media\/[a-f0-9-]+\.[a-z0-9]+)$/.test(url.pathname)) {
+  else if (/^\/(?:(?:index|projects|blog|experience|contact)\.html|site\.js|style\.css|content\.json|media\/[a-f0-9-]+\.[a-z0-9]+)$/.test(url.pathname)) {
     filename = path.join(root,'docs',url.pathname.slice(1));
   } else throw fail('页面不存在。', 404);
   const mime = staticTypes.get(path.extname(filename).slice(1));

@@ -10,7 +10,15 @@ const link = (label, href, className) => node('a', {href, ...(className && {clas
 const nonempty = items => items.filter(Boolean);
 const main = document.querySelector('#main');
 const params = new URLSearchParams(location.search);
-const contentLink = (type, slug) => './?' + new URLSearchParams({[type]: slug});
+const pages = {
+  projects: ['projects.html', '项目作品'],
+  blog: ['blog.html', '开发博客'],
+  experience: ['experience.html', '经历与荣誉'],
+  contact: ['contact.html', '联系方式'],
+};
+const pagePath = key => './' + pages[key][0];
+const activePage = Object.keys(pages).find(key => location.pathname.endsWith('/' + pages[key][0]));
+const contentLink = (type, slug) => pagePath(type === 'project' ? 'projects' : 'blog') + '?' + new URLSearchParams({[type]: slug});
 const section = (id, title, ...children) => node('section', {id, class: 'section'}, el('div', 'section-head', text('h2', title)), ...children);
 const tags = items => el('div', 'tags', items.map(item => text('span', item, 'tag')));
 function safeUrl(value, local = false) {
@@ -39,7 +47,7 @@ function hero(profile) {
   const portrait = safeUrl(profile.avatar, true);
   return el('section', 'hero', el('div', '', text('p', profile.location, 'kicker'),
     text('h1', profile.name), text('h2', profile.role), text('p', profile.bio, 'lead'),
-    el('div', 'actions', link('浏览项目 ↗', '#projects', 'button primary'), link('联系我', '#contact', 'button'))),
+    el('div', 'actions', link('浏览项目 ↗', pagePath('projects'), 'button primary'), link('联系我', pagePath('contact'), 'button'))),
   el('div', 'plate', text('span', 'DEVELOPER PORTFOLIO', 'meta'),
     portrait ? node('img', {src: portrait, alt: profile.name}) : text('span', profile.initials || profile.name, 'monogram'),
     text('span', profile.focus, 'meta')));
@@ -59,7 +67,7 @@ function home(data) {
     profile.phone && link(profile.phone, 'tel:' + encodeURIComponent(profile.phone)),
     safeUrl(profile.github) && link('GitHub ↗', safeUrl(profile.github)),
   ]);
-  main.replaceChildren(hero(profile),
+  const sections = () => [
     section('projects', '项目作品', projects.length ? el('div', 'grid', projects.map(projectCard)) : text('p', '暂无项目。', 'lead')),
     section('blog', '开发博客', posts.length ? posts.slice().sort((a,b) => b.date.localeCompare(a.date)).map(post =>
       node('a', {class: 'entry', href: contentLink('post', post.slug)}, text('span', post.date, 'meta'),
@@ -71,7 +79,18 @@ function home(data) {
     section('awards', '荣誉与证书', el('div', 'columns', awards.map(item =>
       el('article', 'panel', text('h3', item.title), text('p', item.details, 'lead'))))),
     section('contact', '联系方式', el('div', 'contact', text('h3', profile.name), text('p', profile.role),
-      el('div', 'actions', contacts.length ? contacts : '暂无公开联系方式。'))));
+      el('div', 'actions', contacts.length ? contacts : '暂无公开联系方式。'))),
+  ];
+  if (!activePage) {
+    main.replaceChildren(hero(profile));
+    return;
+  }
+  const title = pages[activePage][1];
+  document.title = title + ' · ' + profile.name;
+  const content = sections().filter(item => item.id === activePage || (activePage === 'experience' && item.id === 'awards'));
+  const header = el('header', 'detail', text('h1', title));
+  if (activePage !== 'experience') content[0].querySelector('.section-head').remove();
+  main.replaceChildren(header, ...content);
 }
 function detail(item, isProject) {
   if (!item) {
@@ -86,7 +105,7 @@ function detail(item, isProject) {
   if (item.media.length) sections.push(['media', '图片与视频', '']);
   const cover = isProject && safeUrl(item.cover, true);
   main.replaceChildren(el('header', 'detail',
-    link(isProject ? '← 所有项目' : '← 开发博客', isProject ? './#projects' : './#blog'),
+    link(isProject ? '← 所有项目' : '← 开发博客', pagePath(isProject ? 'projects' : 'blog')),
     text('h1', item.title), text('p', [item.role, item.period || item.date].filter(Boolean).join(' · '), 'meta'),
     text('p', item.summary, 'lead'), isProject ? tags(item.stack) : null,
     item.repo || item.demo ? el('div', 'actions', external('源码 ↗', item.repo), external('在线演示 ↗', item.demo)) : null,
@@ -101,10 +120,18 @@ try {
   const data = await response.json();
   document.querySelector('#brand-name').textContent = data.profile.name;
   document.title = data.profile.name + ' · 开发作品集';
+  const current = params.has('project') ? 'projects' : params.has('post') ? 'blog' : activePage;
+  if (current) document.querySelector('nav a[href="' + pagePath(current) + '"]')?.setAttribute('aria-current', 'page');
   document.querySelector('#footer').replaceChildren(text('span', '© ' + new Date().getFullYear() + ' ' + data.profile.name), link('返回顶部 ↑', '#'));
   if (params.has('project')) detail(data.projects.find(item => item.slug === params.get('project')), true);
   else if (params.has('post')) detail(data.posts.find(item => item.slug === params.get('post')), false);
-  else home(data);
+  else {
+    const oldSection = location.hash.slice(1);
+    const destination = oldSection === 'awards' ? 'experience' : oldSection;
+    if (!activePage && Object.hasOwn(pages, destination)) {
+      location.replace(pagePath(destination) + (oldSection === 'awards' ? '#awards' : ''));
+    } else home(data);
+  }
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 } catch {
   main.replaceChildren(el('div', 'detail', text('h1', '内容加载失败'), text('p', '请刷新页面重试。')));
