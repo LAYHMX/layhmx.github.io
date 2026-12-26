@@ -1,0 +1,8 @@
+{
+  "name": "resume-pages",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node editor/server.mjs"
+  }
+}
