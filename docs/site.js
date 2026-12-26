@@ -84,11 +84,13 @@ function detail(item, isProject) {
     ['docs', '配套文档', item.docs], ['cases', '使用案例', item.cases],
   ] : [['article', '正文', item.body]];
   if (item.media.length) sections.push(['media', '图片与视频', '']);
+  const cover = isProject && safeUrl(item.cover, true);
   main.replaceChildren(el('header', 'detail',
     link(isProject ? '← 所有项目' : '← 开发博客', isProject ? './#projects' : './#blog'),
     text('h1', item.title), text('p', [item.role, item.period || item.date].filter(Boolean).join(' · '), 'meta'),
     text('p', item.summary, 'lead'), isProject ? tags(item.stack) : null,
-    item.repo || item.demo ? el('div', 'actions', external('源码 ↗', item.repo), external('在线演示 ↗', item.demo)) : null),
+    item.repo || item.demo ? el('div', 'actions', external('源码 ↗', item.repo), external('在线演示 ↗', item.demo)) : null,
+    cover ? el('figure', '', node('img', {src: cover, alt: item.title + '项目封面'})) : null),
     el('div', 'doc-layout', node('aside', {class: 'doc-nav', 'aria-label': '页面目录'},
       sections.map(([id, title]) => link(title, '#' + id))), el('div', '', sections.map(([id, title, body]) =>
       section(id, title, id === 'media' ? media(item.media) : text('div', body || '内容待补充。', 'prose'))))));
